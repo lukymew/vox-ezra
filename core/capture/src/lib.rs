@@ -7,17 +7,15 @@
 //! Todas as funções são **puras e sem estado**: o resultado depende só dos argumentos (até a hora
 //! entra como argumento). Isso facilita testar e permite criar uma CLI para o Termux no futuro.
 //!
-//! **Estado:** stubs. As assinaturas e os tipos estão definidos; a lógica ainda não existe.
+//! **Estado:** `render_note` está implementada. As outras três funções ainda são stubs.
 
+mod render;
+mod time;
 mod types;
+mod yaml;
 
+pub use render::render_note;
 pub use types::{Draft, MarkdownMeta, ParsedCommand, RenderedNote};
-
-/// Monta a nota final a partir de um rascunho. `now` é o instante da captura, em segundos Unix (UTC).
-pub fn render_note(draft: Draft, now: i64) -> RenderedNote {
-    let _ = (draft, now);
-    RenderedNote::default()
-}
 
 /// Lê um texto Markdown e devolve o que o motor precisa saber dele (título, etiquetas, links).
 pub fn parse_markdown(content: &str) -> MarkdownMeta {
@@ -42,8 +40,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn stubs_devolvem_valores_vazios() {
-        assert_eq!(render_note(Draft::default(), 0), RenderedNote::default());
+    fn stubs_restantes_devolvem_valores_vazios() {
         assert_eq!(parse_markdown("# Título"), MarkdownMeta::default());
         assert_eq!(render_template("diario", "{}"), "");
         assert_eq!(parse_command("nova nota"), ParsedCommand::default());
@@ -58,11 +55,5 @@ mod tests {
         };
         let json = serde_json::to_string(&draft).unwrap();
         assert_eq!(serde_json::from_str::<Draft>(&json).unwrap(), draft);
-    }
-
-    #[test]
-    fn funcoes_sao_deterministicas() {
-        let draft = Draft::default();
-        assert_eq!(render_note(draft.clone(), 42), render_note(draft, 42));
     }
 }
