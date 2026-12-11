@@ -1,0 +1,15 @@
+[package]
+name = "vox-capture"
+description = "Motor de captura do Vox Ezra: formatação de notas, Markdown e templates (funções puras)"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lib]
+# cdylib: biblioteca nativa carregada pelo Android. rlib: usada por outros crates e pelos testes.
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+vox-shared.workspace = true

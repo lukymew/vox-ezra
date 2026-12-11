@@ -1,0 +1,9 @@
+[package]
+name = "vox-shared"
+description = "Traits comuns e tipos globais do motor Vox Ezra"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde.workspace = true
