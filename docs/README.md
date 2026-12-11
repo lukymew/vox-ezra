@@ -10,3 +10,5 @@
 | [guides/](guides/) | Guias para quem desenvolve o projeto. |
 | [guides/getting-started.md](guides/getting-started.md) | Como preparar o ambiente e rodar o projeto pela primeira vez. |
 | [guides/testing-strategy.md](guides/testing-strategy.md) | Como e o que testamos em cada camada. |
+| [guides/troubleshooting.md](guides/troubleshooting.md) | Erros conhecidos, causa e solução. |
+| [guides/rustdoc-strategy.md](guides/rustdoc-strategy.md) | Como documentar o código Rust com `///` e doc-tests. |
