@@ -55,4 +55,4 @@ Tudo está indexado em [docs/README.md](docs/README.md): [arquitetura](docs/ARCH
 
 ## Licença
 
-A definir.
+[Mozilla Public License 2.0](LICENSE) (MPL 2.0), a mesma do projeto anterior. Todo arquivo de código leva o cabeçalho padrão da MPL.
