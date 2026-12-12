@@ -1,0 +1,82 @@
+name: Biblioteca Android (Rust)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "bindings/**"
+      - "core/**"
+      - ".github/workflows/android-lib.yml"
+  pull_request:
+    paths:
+      - "bindings/**"
+      - "core/**"
+      - ".github/workflows/android-lib.yml"
+
+permissions:
+  contents: read
+
+env:
+  # Versões fixas: nada muda sozinho quando o GitHub atualiza a imagem do runner.
+  # O NDK 27.3.13750724 é o padrão do runner (conferido nos runners ubuntu-24.04 e ubuntu-latest).
+  NDK_VERSION: "27.3.13750724"
+  CARGO_NDK_VERSION: "4.1.2"
+  # Nível mínimo da API do Android. Deve acompanhar o minSdk do app.
+  ANDROID_PLATFORM: "24"
+
+jobs:
+  android-lib:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: bindings
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: bindings
+      - name: Conferir o NDK fixado
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
+          test -d "$ANDROID_NDK_HOME"
+          echo "ANDROID_NDK_HOME=$ANDROID_NDK_HOME" >> "$GITHUB_ENV"
+          ls "$ANDROID_HOME/ndk"
+      - name: Instalar o cargo-ndk
+        run: cargo install cargo-ndk --version "$CARGO_NDK_VERSION" --locked
+      - name: Compilar o .so (arm64-v8a, release)
+        env:
+          # Alinhamento de 16 KB das páginas: exigido pela Play Store para apps novos (Android 15+).
+          CARGO_TARGET_AARCH64_LINUX_ANDROID_RUSTFLAGS: "-C link-arg=-Wl,-z,max-page-size=16384"
+        run: |
+          cargo ndk --platform "$ANDROID_PLATFORM" --target arm64-v8a --output-dir android-libs \
+            build -p vox-ffi --release --locked
+      - name: Conferir o .so (arquitetura, alinhamento e tamanho)
+        run: |
+          so=android-libs/arm64-v8a/libvox_ffi.so
+          test -s "$so"
+          file "$so" | tee /dev/stderr | grep -q "ARM aarch64"
+          readelf -lW "$so" | grep LOAD
+          readelf -lW "$so" | awk '/LOAD/ { if ($NF != "0x4000") bad=1 } END { exit bad }'
+          echo "### libvox_ffi.so (arm64-v8a)" >> "$GITHUB_STEP_SUMMARY"
+          echo "Tamanho: $(stat -c %s "$so") bytes. NDK $NDK_VERSION, API $ANDROID_PLATFORM." >> "$GITHUB_STEP_SUMMARY"
+      - name: Gerar os bindings Kotlin a partir do .so
+        run: |
+          cargo run -q -p uniffi-bindgen --locked -- generate \
+            --library android-libs/arm64-v8a/libvox_ffi.so \
+            --language kotlin --out-dir kotlin-out --no-format
+          test -s kotlin-out/com/voxezra/ffi/vox_ffi.kt
+      - name: Guardar o .so (layout jniLibs)
+        uses: actions/upload-artifact@v4
+        with:
+          name: vox-ffi-arm64-v8a
+          path: bindings/android-libs
+          if-no-files-found: error
+      - name: Guardar os bindings Kotlin
+        uses: actions/upload-artifact@v4
+        with:
+          name: vox-ffi-kotlin
+          path: bindings/kotlin-out
+          if-no-files-found: error

@@ -1,2 +1,4 @@
 /core/target/
 /bindings/target/
+/bindings/android-libs/
+/bindings/kotlin-out/
