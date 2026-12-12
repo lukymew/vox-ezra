@@ -1,0 +1,11 @@
+.gradle/
+build/
+*.iml
+local.properties
+.idea/
+*.apk
+*.aab
+.cxx/
+# Gerados por tools/prepare-android.sh
+app/src/generated/
+app/src/main/jniLibs/

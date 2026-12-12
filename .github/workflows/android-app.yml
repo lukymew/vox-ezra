@@ -1,0 +1,86 @@
+name: App Android
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "android/**"
+      - "bindings/**"
+      - "core/**"
+      - "tools/prepare-android.sh"
+      - ".github/workflows/android-app.yml"
+  pull_request:
+    paths:
+      - "android/**"
+      - "bindings/**"
+      - "core/**"
+      - "tools/prepare-android.sh"
+      - ".github/workflows/android-app.yml"
+
+permissions:
+  contents: read
+
+env:
+  NDK_VERSION: "27.3.13750724"
+  CARGO_NDK_VERSION: "4.1.2"
+  ANDROID_PLATFORM: "26"
+
+jobs:
+  android-app:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: bindings
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.14.3
+      - name: Fixar o NDK
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
+          test -d "$ANDROID_NDK_HOME"
+          echo "ANDROID_NDK_HOME=$ANDROID_NDK_HOME" >> "$GITHUB_ENV"
+      - name: Instalar o cargo-ndk
+        run: cargo install cargo-ndk --version "$CARGO_NDK_VERSION" --locked
+      - name: Preparar a biblioteca e os bindings
+        run: bash tools/prepare-android.sh
+      - name: Testes (JVM, com a biblioteca real)
+        working-directory: android
+        run: gradle :app:testDebugUnitTest --console=plain
+      - name: APK debug
+        working-directory: android
+        run: gradle :app:assembleDebug --console=plain
+      - name: Conferir o APK (bibliotecas nativas e alinhamento de 16 KB)
+        run: |
+          apk=$(ls android/app/build/outputs/apk/debug/*.apk)
+          rm -rf /tmp/apk && mkdir /tmp/apk && unzip -q "$apk" 'lib/*' -d /tmp/apk
+          find /tmp/apk/lib -name '*.so' | sort
+          test -f /tmp/apk/lib/arm64-v8a/libvox_ffi.so
+          test -f /tmp/apk/lib/arm64-v8a/libjnidispatch.so
+          test "$(ls /tmp/apk/lib)" = "arm64-v8a"
+          for so in /tmp/apk/lib/arm64-v8a/*.so; do
+            echo "== $so"
+            readelf -lW "$so" | grep LOAD
+            readelf -lW "$so" | awk '/LOAD/ { if ($NF != "0x4000") bad=1 } END { exit bad }'
+          done
+          echo "### APK debug" >> "$GITHUB_STEP_SUMMARY"
+          echo "Tamanho: $(stat -c %s "$apk") bytes." >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vox-ezra-debug-apk
+          path: android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: relatorio-de-testes
+          path: android/app/build/reports/tests
+          if-no-files-found: ignore

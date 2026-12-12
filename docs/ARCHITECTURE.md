@@ -12,7 +12,9 @@ Este documento descreve como o Vox Ezra é organizado e por quê. Cada seção a
 
 # A UI (Kotlin)
 
-*(a preencher)*
+App Android em Jetpack Compose, no diretório `android/`. A UI só conhece a interface `CaptureEngine`; a biblioteca nativa é carregada fora da thread principal e uma falha vira uma tela de erro, não um travamento. Detalhes em [ADR 0003](ADR/0003-android-app-stack.md).
+
+*(o restante a preencher)*
 
 # A Ponte (JNI)
 
