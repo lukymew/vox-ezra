@@ -10,6 +10,7 @@
 | [ADR/0001-use-rust-workspace.md](ADR/0001-use-rust-workspace.md) | Por que o motor é um workspace Rust com vários crates. |
 | [ADR/0002-uniffi-bridge.md](ADR/0002-uniffi-bridge.md) | Por que a ponte Rust-Kotlin usa UniFFI (JNA), em crate separado, só `arm64-v8a`. |
 | [ADR/0003-android-app-stack.md](ADR/0003-android-app-stack.md) | Compose, minSdk 26, JNA, só `arm64-v8a` e como a biblioteca nativa é carregada sem derrubar o app. |
+| [ADR/0004-gravacao-no-vault-com-saf.md](ADR/0004-gravacao-no-vault-com-saf.md) | Escolha da pasta do vault (SAF), gravação em `_inbox/` e regra de nome sem sobrescrever. |
 | [guides/](guides/) | Guias para quem desenvolve o projeto. |
 | [guides/getting-started.md](guides/getting-started.md) | Como preparar o ambiente e rodar o projeto pela primeira vez. |
 | [guides/testing-strategy.md](guides/testing-strategy.md) | Como e o que testamos em cada camada. |

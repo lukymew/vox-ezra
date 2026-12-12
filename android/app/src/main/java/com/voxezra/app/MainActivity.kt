@@ -8,7 +8,9 @@ package com.voxezra.app
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -25,7 +27,19 @@ class MainActivity : ComponentActivity() {
             MaterialTheme {
                 Surface {
                     val status by viewModel.status.collectAsState()
-                    CaptureScreen(status)
+                    val vault by viewModel.vault.collectAsState()
+                    val save by viewModel.save.collectAsState()
+                    val pickVault = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+                        if (uri != null) viewModel.onVaultChosen(uri)
+                    }
+                    CaptureScreen(
+                        status = status,
+                        vault = vault,
+                        save = save,
+                        onChooseVault = { pickVault.launch(null) },
+                        onSave = viewModel::saveNote,
+                        onResultShown = viewModel::onResultShown,
+                    )
                 }
             }
         }

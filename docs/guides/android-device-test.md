@@ -11,13 +11,18 @@ gh run download $ID -n vox-ezra-debug-apk -D ~/storage/downloads/vox-apk
 
 Abra o `.apk` em Downloads/vox-apk e instale. Ele aparece como "Vox Ezra" (id `com.voxezra.app.debug`).
 
-## O que conferir
+## Lista de conferência
 
-1. O app abre sem fechar sozinho.
-2. Aparece "Carregando o motor de captura…" e logo o formulário. Se aparecer uma mensagem em vermelho, **copie o texto inteiro** dela: é o motivo da falha.
-3. Digite um título, um texto e etiquetas separadas por vírgula, e toque em "Gerar nota". Deve aparecer o caminho `_inbox/<título>.md` e o texto da nota com o bloco `---` no começo.
-4. Gire a tela: o texto digitado deve ficar.
+1. O app abre sem fechar sozinho e mostra o formulário. Se aparecer uma mensagem em vermelho sobre o motor, **copie o texto inteiro**.
+2. Aparece "Escolha a pasta do seu vault". Toque em "Escolher pasta" e selecione a raiz de um vault de teste. A tela mostra "Vault: <nome da pasta>".
+3. Digite título, texto e etiquetas e toque em "Gerar nota". Deve aparecer "Salva em: _inbox/<título>.md" e o texto da nota. Os campos são limpos.
+4. No Obsidian (ou no gerenciador de arquivos), confira que `_inbox/<título>.md` existe, com o nome exato (sem `.txt` no fim) e acentos corretos.
+5. Gere outra nota com o **mesmo título**: deve virar `<título> 2.md`, e o primeiro arquivo continua intacto.
+6. Feche o app pelos recentes e abra de novo: ele deve continuar mostrando o vault, sem pedir a pasta.
+7. Reinicie o celular, abra o app e repita o passo 3: a permissão deve ter sido mantida.
+8. Gire a tela depois de salvar e depois de digitar algo novo: o texto digitado não pode sumir.
+9. "Trocar pasta": escolha outra pasta e gere uma nota nela.
 
-## Se o motor não carregar
+## Se algo falhar
 
-Anote a mensagem exata e o modelo do aparelho. Os motivos possíveis estão em `UnavailableReason`: arquitetura não suportada, falha ao carregar a biblioteca (com o tipo do erro) ou falha no teste inicial.
+Anote a mensagem exata em vermelho, o modelo do aparelho, a versão do Android e qual pasta foi escolhida. As falhas de gravação são: caminho inválido, acesso à pasta perdido ou erro de leitura/escrita (com o motivo).
