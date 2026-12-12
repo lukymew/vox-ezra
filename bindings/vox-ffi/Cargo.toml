@@ -1,0 +1,15 @@
+[package]
+name = "vox-ffi"
+description = "Ponte UniFFI entre o motor Rust (core/) e o app Kotlin"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lib]
+# cdylib: o .so que o Android carrega. rlib: usado pelos testes.
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+uniffi.workspace = true
+vox-capture.workspace = true
+vox-shared.workspace = true

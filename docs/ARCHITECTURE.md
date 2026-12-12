@@ -16,7 +16,9 @@ Este documento descreve como o Vox Ezra é organizado e por quê. Cada seção a
 
 # A Ponte (JNI)
 
-*(a preencher)*
+O motor é chamado pelo Kotlin por uma ponte UniFFI (que usa JNA por baixo), no crate `bindings/vox-ffi`, em um workspace separado do `core/`. Detalhes e motivos em [ADR 0002](ADR/0002-uniffi-bridge.md).
+
+*(o restante a preencher)*
 
 # Integração com Termux
 

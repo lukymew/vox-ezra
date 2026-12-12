@@ -1,0 +1,43 @@
+name: Bindings (Rust)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "bindings/**"
+      - "core/**"
+      - ".github/workflows/bindings.yml"
+  pull_request:
+    paths:
+      - "bindings/**"
+      - "core/**"
+      - ".github/workflows/bindings.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  bindings:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: bindings
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: bindings
+      - name: Formatação (cargo fmt)
+        run: cargo fmt --all --check
+      - name: Lint (cargo clippy)
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Testes (cargo test)
+        run: cargo test --workspace --locked
+      - name: Gerar bindings Kotlin (teste de fumaça)
+        run: |
+          cargo build -p vox-ffi --locked
+          cargo run -q -p uniffi-bindgen --locked -- generate --library target/debug/libvox_ffi.so --language kotlin --out-dir kotlin-out --no-format
+          test -s kotlin-out/com/voxezra/ffi/vox_ffi.kt

@@ -7,6 +7,7 @@
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Visão geral do sistema: motor Rust, UI Kotlin, ponte JNI e integração com o Termux. |
 | [ADR/](ADR/) | Decisões arquiteturais (Architecture Decision Records), uma por arquivo, numeradas. |
 | [ADR/0001-use-rust-workspace.md](ADR/0001-use-rust-workspace.md) | Por que o motor é um workspace Rust com vários crates. |
+| [ADR/0002-uniffi-bridge.md](ADR/0002-uniffi-bridge.md) | Por que a ponte Rust-Kotlin usa UniFFI (JNA), em crate separado, só `arm64-v8a`. |
 | [guides/](guides/) | Guias para quem desenvolve o projeto. |
 | [guides/getting-started.md](guides/getting-started.md) | Como preparar o ambiente e rodar o projeto pela primeira vez. |
 | [guides/testing-strategy.md](guides/testing-strategy.md) | Como e o que testamos em cada camada. |

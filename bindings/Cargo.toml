@@ -1,0 +1,24 @@
+# Workspace separado do `core/`: o motor puro não conhece o UniFFI.
+# Só este workspace depende dele.
+[workspace]
+resolver = "2"
+members = [
+    "vox-ffi",
+    "uniffi-bindgen",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace.dependencies]
+uniffi = "0.33"
+vox-capture = { path = "../core/capture" }
+vox-shared = { path = "../core/shared" }
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+opt-level = "s"
