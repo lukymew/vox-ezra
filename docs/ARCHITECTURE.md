@@ -22,8 +22,6 @@ A gravação no vault fica toda no Kotlin (pacote `vault`): o motor devolve o ca
 
 O motor é chamado pelo Kotlin por uma ponte UniFFI (que usa JNA por baixo), no crate `bindings/vox-ffi`, em um workspace separado do `core/`. Detalhes e motivos em [ADR 0002](ADR/0002-uniffi-bridge.md).
 
-A gravação no vault fica toda no Kotlin (pacote `vault`): o motor devolve o caminho relativo e o texto, e o app escolhe um nome livre e grava via SAF. Detalhes em [ADR 0004](ADR/0004-gravacao-no-vault-com-saf.md).
-
 *(o restante a preencher)*
 
 # Integração com Termux
