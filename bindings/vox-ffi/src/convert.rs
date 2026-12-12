@@ -92,13 +92,13 @@ mod tests {
     #[test]
     fn nota_renderizada_copia_os_campos() {
         let core = vox_capture::RenderedNote {
-            path: "Inbox/A.md".to_string(),
+            path: "_inbox/A.md".to_string(),
             content: "texto".to_string(),
         };
         let ffi = RenderedNote::from(core);
         assert_eq!(
             (ffi.path.as_str(), ffi.content.as_str()),
-            ("Inbox/A.md", "texto")
+            ("_inbox/A.md", "texto")
         );
     }
 
@@ -132,7 +132,7 @@ mod tests {
 
     #[test]
     fn erro_mantem_a_mensagem_em_portugues() {
-        let ffi = VoxError::from(vox_shared::VoxError::NotFound("Inbox/A.md".to_string()));
-        assert_eq!(ffi.to_string(), "não encontrado: Inbox/A.md");
+        let ffi = VoxError::from(vox_shared::VoxError::NotFound("_inbox/A.md".to_string()));
+        assert_eq!(ffi.to_string(), "não encontrado: _inbox/A.md");
     }
 }

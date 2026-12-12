@@ -44,7 +44,7 @@ mod tests {
         let pela_ponte = render_note(draft(), NOW);
         assert_eq!(pela_ponte.path, direto.path);
         assert_eq!(pela_ponte.content, direto.content);
-        assert_eq!(pela_ponte.path, "Inbox/Reunião.md");
+        assert_eq!(pela_ponte.path, "_inbox/Reunião.md");
     }
 
     #[test]

@@ -7,7 +7,7 @@ use std::fmt;
 /// Erro do motor, como o Kotlin o recebe (`VoxException`). Espelho de `vox_shared::VoxError`.
 ///
 /// `flat_error`: no Kotlin cada variante vira uma subclasse de `VoxException` cuja `message` é o
-/// texto do `Display` (em português), por exemplo "não encontrado: Inbox/A.md". Sem isso, a
+/// texto do `Display` (em português), por exemplo "não encontrado: _inbox/A.md". Sem isso, a
 /// `message` viria como `detail=...`.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Error)]
 #[uniffi(flat_error)]

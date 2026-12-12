@@ -22,7 +22,7 @@ env:
   NDK_VERSION: "27.3.13750724"
   CARGO_NDK_VERSION: "4.1.2"
   # Nível mínimo da API do Android. Deve acompanhar o minSdk do app.
-  ANDROID_PLATFORM: "24"
+  ANDROID_PLATFORM: "26"
 
 jobs:
   android-lib:

@@ -9,7 +9,7 @@ Visão por versões. Ela guia as decisões de arquitetura, mas só o MVP está e
 ## MVP (atual)
 
 - Captura rápida de notas.
-- Renderização de notas: o motor monta o arquivo da nota (caminho, frontmatter e corpo) a partir de um rascunho.
+- O motor monta o arquivo da nota (caminho, frontmatter e corpo) a partir de um rascunho. O app não renderiza Markdown visualmente.
 - Comandos.
 - Integração UniFFI entre o motor Rust e o app Kotlin.
 

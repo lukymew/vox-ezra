@@ -41,8 +41,8 @@ mod tests {
 
     #[test]
     fn mensagem_do_erro_e_legivel() {
-        let erro = VoxError::NotFound("Inbox/ideia.md".to_string());
-        assert_eq!(erro.to_string(), "não encontrado: Inbox/ideia.md");
+        let erro = VoxError::NotFound("_inbox/ideia.md".to_string());
+        assert_eq!(erro.to_string(), "não encontrado: _inbox/ideia.md");
     }
 
     #[test]

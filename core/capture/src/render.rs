@@ -7,7 +7,7 @@ use crate::yaml::scalar;
 use crate::{Draft, RenderedNote};
 
 /// Pasta onde as notas novas são criadas.
-const INBOX: &str = "Inbox";
+const INBOX: &str = "_inbox";
 /// Caracteres que não podem aparecer no nome de um arquivo (e `# ^ [ ]`, que quebram links do Obsidian).
 const FORBIDDEN: &str = "\\/:*?\"<>|#^[]";
 /// Tamanho máximo do nome do arquivo, sem a extensão, em caracteres.
@@ -20,7 +20,7 @@ const MAX_NAME_CHARS: usize = 100;
 ///
 /// # Formato
 ///
-/// - `path`: `Inbox/<título>.md`, sem os caracteres proibidos em nomes de arquivo
+/// - `path`: `_inbox/<título>.md`, sem os caracteres proibidos em nomes de arquivo
 ///   (`\ / : * ? " < > | # ^ [ ]`) e com no máximo 100 caracteres no nome. Título vazio vira
 ///   `Sem título AAAA-MM-DD`.
 /// - Frontmatter com `title`, `created` (ISO 8601 em UTC) e `tags`. O campo `tags` só aparece se
@@ -40,7 +40,7 @@ const MAX_NAME_CHARS: usize = 100;
 /// };
 /// let note = render_note(draft, 1_797_032_520);
 ///
-/// assert_eq!(note.path, "Inbox/Ideia de app.md");
+/// assert_eq!(note.path, "_inbox/Ideia de app.md");
 /// assert_eq!(
 ///     note.content,
 ///     "---\n\
@@ -153,7 +153,7 @@ mod tests {
     #[test]
     fn nota_completa() {
         let note = render_note(draft("Ideia", "Texto.", &["voz"]), NOW);
-        assert_eq!(note.path, "Inbox/Ideia.md");
+        assert_eq!(note.path, "_inbox/Ideia.md");
         assert_eq!(
             note.content,
             "---\ntitle: Ideia\ncreated: 2026-12-11T23:42:00Z\ntags:\n  - voz\n---\n\n# Ideia\n\nTexto.\n"
@@ -190,7 +190,7 @@ mod tests {
     #[test]
     fn titulo_vazio_vira_titulo_padrao() {
         let note = render_note(draft("   ", "x", &[]), NOW);
-        assert_eq!(note.path, "Inbox/Sem título 2026-12-11.md");
+        assert_eq!(note.path, "_inbox/Sem título 2026-12-11.md");
         assert!(note.content.contains("title: Sem título 2026-12-11\n"));
         assert!(note.content.contains("# Sem título 2026-12-11\n"));
     }
@@ -198,7 +198,7 @@ mod tests {
     #[test]
     fn caracteres_proibidos_saem_do_nome_mas_nao_do_titulo() {
         let note = render_note(draft("Plano: fase 1/2?", "", &[]), NOW);
-        assert_eq!(note.path, "Inbox/Plano fase 12.md");
+        assert_eq!(note.path, "_inbox/Plano fase 12.md");
         assert!(note.content.contains("title: \"Plano: fase 1/2?\"\n"));
         assert!(note.content.contains("# Plano: fase 1/2?\n"));
     }
@@ -206,18 +206,18 @@ mod tests {
     #[test]
     fn titulo_so_com_proibidos_usa_nome_padrao() {
         let note = render_note(draft("///", "", &[]), NOW);
-        assert_eq!(note.path, "Inbox/Sem título 2026-12-11.md");
+        assert_eq!(note.path, "_inbox/Sem título 2026-12-11.md");
     }
 
     #[test]
     fn nome_nao_termina_em_ponto_e_tem_limite() {
         assert_eq!(
             render_note(draft("Fim...", "", &[]), NOW).path,
-            "Inbox/Fim.md"
+            "_inbox/Fim.md"
         );
         let longo = "a".repeat(300);
         let path = render_note(draft(&longo, "", &[]), NOW).path;
-        assert_eq!(path.chars().count(), "Inbox/.md".len() + MAX_NAME_CHARS);
+        assert_eq!(path.chars().count(), "_inbox/.md".len() + MAX_NAME_CHARS);
     }
 
     #[test]
