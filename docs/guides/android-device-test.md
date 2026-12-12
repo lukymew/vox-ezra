@@ -23,6 +23,15 @@ Abra o `.apk` em Downloads/vox-apk e instale. Ele aparece como "Vox Ezra" (id `c
 8. Gire a tela depois de salvar e depois de digitar algo novo: o texto digitado não pode sumir.
 9. "Trocar pasta": escolha outra pasta e gere uma nota nela.
 
+## Conferência visual (tema do protótipo)
+
+1. Tema claro: fundo quase branco, botão azul (`#336FDC`), nada de roxo. A barra de status tem ícones escuros e legíveis.
+2. Tema escuro (mude no sistema): fundo `#121418`, botão azul-claro com texto escuro. Sem clarão branco ao abrir o app.
+3. Com título e texto vazios, o botão "Gerar nota" fica cinza e desativado; ao digitar, fica azul.
+4. Ao tocar em "Gerar nota", aparece um spinner no botão, depois um aviso "Nota salva" em pílula e os campos são limpos.
+5. Com o teclado aberto, o botão continua visível acima dele.
+6. A pílula "Vault: <nome>" no topo abre o seletor para trocar a pasta.
+
 ## Se algo falhar
 
 Anote a mensagem exata em vermelho, o modelo do aparelho, a versão do Android e qual pasta foi escolhida. As falhas de gravação são: caminho inválido, acesso à pasta perdido ou erro de leitura/escrita (com o motivo).

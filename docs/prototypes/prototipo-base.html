@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="pt-PT" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>vox-ezra · protótipo</title>
+<style>
+/* =========================================================
+   vox-ezra · protótipo visual (layout + navegação)
+   Sem dependências. CSS e JS inline.
+   ========================================================= */
+
+/* ---------- Tokens: tema claro (por defeito) e escuro ---------- */
+:root{
+  --page:#e9ecf0; --bg:#fbfbfa; --surface:#ffffff; --surface2:#f1f2f4;
+  --text:#171a20; --muted:#5b6474; --line:#e5e7eb;
+  --accent:#336fdc; --accent-ink:#ffffff; --accent-soft:#e8f0fd; --accent-text:#2a62c6;
+  --scrim:rgba(15,18,24,.38); --shadow:0 10px 34px rgba(15,18,24,.14);
+  --toast-bg:#22262e; --toast-ink:#ffffff;
+  --r:12px;                       /* raio dos cartões */
+  --t:180ms; --ease:cubic-bezier(.2,.8,.2,1);
+  --font:Inter,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
+}
+[data-theme="dark"]{
+  --page:#0a0b0e; --bg:#121418; --surface:#1a1d23; --surface2:#222630;
+  --text:#eceef2; --muted:#9aa1ae; --line:#2b303a;
+  --accent:#7aa8ff; --accent-ink:#0b1220; --accent-soft:#1d2a44; --accent-text:#8db4ff;
+  --scrim:rgba(0,0,0,.55); --shadow:0 10px 34px rgba(0,0,0,.5);
+  --toast-bg:#eceef2; --toast-ink:#14171c;
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:var(--font);background:var(--page);color:var(--text);
+  -webkit-font-smoothing:antialiased;overscroll-behavior:none;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent;text-align:inherit}
+input,textarea{font:inherit;color:inherit;background:none;border:0;outline:0}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+textarea:focus-visible,input:focus-visible{outline:0}   /* campos de texto: sem contorno (o cursor basta) */
+.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.i.sm{width:18px;height:18px}
+
+/* ---------- Página: painel de demo (só desktop) + "telemóvel" ---------- */
+.page{height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;gap:28px}
+.phone{position:relative;width:100%;height:100%;background:var(--bg);overflow:hidden;display:flex;flex-direction:column;
+  -webkit-user-select:none;user-select:none}
+.phone textarea,.phone input{-webkit-user-select:text;user-select:text}
+.panel{display:none}
+@media (min-width:760px){
+  .page{padding:24px}
+  .phone{width:390px;height:min(844px,calc(100vh - 48px));height:min(844px,calc(100dvh - 48px));min-height:560px;
+    border-radius:32px;border:1px solid var(--line);box-shadow:var(--shadow);flex:none}
+  .panel{display:flex;flex-direction:column;gap:14px;width:236px;flex:none}
+}
+.panel .brand{font-weight:650;font-size:17px}
+.panel .brand span{color:var(--muted);font-weight:500;font-size:13px;margin-left:6px}
+.panel .lbl{font-size:12px;letter-spacing:.06em;color:var(--muted);font-weight:600}
+.panel .hint{font-size:13px;color:var(--muted);line-height:1.45}
+.panel .stack{display:flex;flex-direction:column;gap:8px}
+.pb{display:flex;align-items:center;gap:10px;height:40px;padding:0 14px;border-radius:var(--r);background:var(--surface);
+  border:1px solid var(--line);font-size:14px;transition:background var(--t),opacity var(--t)}
+.pb b{width:18px;text-align:center;font-weight:500;color:var(--accent-text)}
+.pb:hover:not(:disabled){background:var(--accent-soft)}
+.pb:disabled{opacity:.38;cursor:default}
+.switch{display:flex;align-items:center;gap:10px;font-size:14px;cursor:pointer}
+.switch input{width:18px;height:18px;accent-color:var(--accent)}
+.where{font-size:13px;color:var(--muted)}
+.where b{color:var(--text);font-weight:600}
+
+/* ---------- Barra de estado (hospeda o toggle de tema, canto superior) ---------- */
+.statusbar{height:32px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 8px 0 18px;
+  font-size:13px;font-weight:600;color:var(--muted);position:relative;z-index:5;background:var(--bg)}
+.statusbar button{width:32px;height:32px;display:grid;place-items:center;border-radius:50%;color:var(--muted);transition:background var(--t)}
+.statusbar button:hover{background:var(--surface2)}
+.statusbar .i{width:18px;height:18px}
+
+/* ---------- Palco e ecrãs ---------- */
+.stage{position:relative;flex:1;overflow:hidden}
+.screen{position:absolute;inset:0;background:var(--bg);display:flex;flex-direction:column;z-index:2;
+  transition:transform 200ms var(--ease),opacity 200ms var(--ease),visibility 0s}
+.screen[data-state="off"]{visibility:hidden;pointer-events:none;opacity:0;
+  transition:transform 200ms var(--ease),opacity 200ms var(--ease),visibility 0s linear 200ms}
+#s-capture{z-index:1}
+#s-capture[data-state="off"]{opacity:1}              /* o Capturar fica sempre por baixo */
+#s-today[data-state="off"]{transform:translateY(100%)}   /* swipe ↑ : Hoje sobe de baixo   */
+#s-explore[data-state="off"]{transform:translateX(100%)} /* swipe ← : Explorar entra à direita */
+#s-editor[data-state="off"],#s-settings[data-state="off"]{transform:translateX(100%)}
+#s-editor,#s-settings{z-index:4}
+
+/* ---------- Top bar (48px) ---------- */
+.topbar{height:48px;flex:none;display:flex;align-items:center;gap:4px;padding:0 4px;
+  -webkit-touch-callout:none}
+.topbar .title{font-size:17px;font-weight:600;padding:0 12px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;color:var(--text);flex:none;transition:background var(--t)}
+.ib:hover{background:var(--surface2)}
+.ib:active{background:var(--accent-soft)}
+.tmpl{height:36px;padding:0 12px;border-radius:999px;display:flex;align-items:center;gap:4px;font-size:14px;color:var(--muted);
+  margin:0 auto;transition:background var(--t)}
+.tmpl b{color:var(--text);font-weight:600}
+.tmpl:hover{background:var(--surface2)}
+
+/* ---------- Bottom bar (56px) ---------- */
+.bottombar{height:56px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 12px;
+  border-top:1px solid var(--line);background:var(--bg)}
+.btn{height:40px;padding:0 16px;border-radius:var(--r);font-size:15px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  transition:background var(--t),opacity var(--t),transform var(--t),color var(--t);white-space:nowrap}
+.btn:active:not(:disabled){transform:scale(.97)}
+.btn.primary{background:var(--accent);color:var(--accent-ink)}
+.btn.primary:disabled{background:var(--surface2);color:var(--muted);cursor:default}
+.btn.ghost{color:var(--accent-text)}
+.btn.ghost:hover{background:var(--accent-soft)}
+.btn.soft{background:var(--surface2)}
+.btn.soft:hover{background:var(--accent-soft)}
+#saveBtn{min-width:104px}
+#aiBtn{transition:opacity var(--t),transform var(--t),background var(--t)}
+#aiBtn[data-show="false"]{opacity:0;transform:scale(.95);pointer-events:none}
+.spin{width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .7s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+/* ---------- Campo de texto grande (16-18px) ---------- */
+.field{flex:1;width:100%;resize:none;padding:16px 20px;font-size:17px;line-height:1.6;color:var(--text);background:transparent}
+.field::placeholder{color:var(--muted);opacity:.75}
+
+/* ---------- Chips de comando (só com campo vazio) ---------- */
+.chips{flex:none;display:flex;gap:8px;padding:0 16px;max-height:56px;overflow:hidden;
+  transition:max-height var(--t) var(--ease),opacity var(--t),padding var(--t)}
+.chips{padding-bottom:12px}
+.chips[data-show="false"]{max-height:0;opacity:0;padding-bottom:0;pointer-events:none}
+.chip{height:34px;padding:0 14px;border-radius:999px;background:var(--surface2);font-size:14px;color:var(--text);
+  display:inline-flex;align-items:center;transition:background var(--t)}
+.chip:hover{background:var(--accent-soft)}
+
+/* ---------- Áreas com scroll, secções, listas ---------- */
+.scroll{flex:1;overflow-y:auto;padding:8px 16px 28px;display:flex;flex-direction:column;gap:28px;-webkit-overflow-scrolling:touch}
+.sec>.st{font-size:12px;font-weight:600;letter-spacing:.06em;color:var(--muted);margin:0 4px 10px}
+.list{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.item{width:100%;display:flex;align-items:center;gap:12px;padding:14px 16px;transition:background var(--t)}
+.item+.item{border-top:1px solid var(--line)}
+.item:hover{background:var(--surface2)}
+.item-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.item-title{font-size:16px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item-sub{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item-meta{font-size:13px;color:var(--muted);flex:none}
+.muted-note{font-size:14px;color:var(--muted);padding:6px 4px}
+
+/* ---------- HOJE: cartões de estudo ---------- */
+.stack-cards{display:flex;flex-direction:column;gap:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;
+  display:flex;flex-direction:column;gap:14px;overflow:hidden}
+.card.leaving{height:0!important;opacity:0;padding-top:0;padding-bottom:0;border-width:0;margin-top:-12px;
+  transition:height 200ms var(--ease),opacity 150ms,padding 200ms var(--ease),margin 200ms var(--ease),border-width 200ms}
+.card .q{font-size:17px;font-weight:600;line-height:1.4}
+.card .ans{display:grid;grid-template-rows:0fr;transition:grid-template-rows 200ms var(--ease)}
+.card .ans>div{overflow:hidden}
+.card .ans p{background:var(--surface2);border-radius:var(--r);padding:12px 14px;font-size:15px;line-height:1.5;color:var(--text)}
+.card.open .ans{grid-template-rows:1fr}
+.card .actions{display:flex;gap:8px;flex-wrap:wrap}
+.card .actions .btn{height:38px;font-size:14px}
+.card .only-open{display:none}
+.card.open .only-open{display:inline-flex}
+.card.open .only-closed{display:none}
+.empty{text-align:center;color:var(--muted);padding:32px 12px;font-size:17px;display:flex;flex-direction:column;gap:12px;align-items:center}
+.empty.big{padding-top:72px;font-size:20px;color:var(--text)}
+.empty.small{background:var(--surface);border:1px dashed var(--line);border-radius:var(--r);padding:22px;font-size:16px;color:var(--text)}
+.conn{width:100%;padding:14px 16px;display:flex;flex-direction:column;gap:4px;transition:background var(--t)}
+.conn+.conn{border-top:1px solid var(--line)}
+.conn:hover{background:var(--surface2)}
+.conn .a{font-size:16px;font-weight:500}
+.conn .b{font-size:15px;color:var(--accent-text);display:flex;align-items:center;gap:6px}
+.conn .b .i{width:16px;height:16px}
+.conn .why{font-size:13px;color:var(--muted)}
+
+/* ---------- EXPLORAR ---------- */
+.search{flex:1;height:40px;border-radius:var(--r);background:var(--surface2);display:flex;align-items:center;gap:8px;padding:0 6px 0 12px;margin-left:8px;color:var(--muted)}
+.search input{flex:1;min-width:0;font-size:16px;color:var(--text)}
+.search input::placeholder{color:var(--muted)}
+.search .x{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;opacity:0;pointer-events:none;transition:opacity var(--t)}
+.search .x[data-show="true"]{opacity:1;pointer-events:auto}
+.tags{display:flex;flex-wrap:wrap;gap:8px}
+.tag{height:36px;padding:0 14px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:14px;display:inline-flex;align-items:center;gap:8px;transition:background var(--t)}
+.tag:hover{background:var(--accent-soft)}
+.tag .cnt{color:var(--muted);font-size:13px}
+.row-t{display:flex;align-items:center;gap:12px;width:100%;padding:14px 16px;font-size:16px;transition:background var(--t)}
+.row-t+.row-t{border-top:1px solid var(--line)}
+.row-t:hover{background:var(--surface2)}
+.row-t .e{width:24px;text-align:center}
+.row-t .n{flex:1}
+.row-t .c{color:var(--muted);font-size:14px}
+
+/* ---------- EDITOR ---------- */
+#ed{padding-bottom:84px;font-size:17px}
+.savebar{position:absolute;left:0;right:0;bottom:0;height:56px;padding:0 12px;display:flex;align-items:center;background:var(--bg);
+  border-top:1px solid var(--line);transform:translateY(100%);transition:transform var(--t) var(--ease)}
+.savebar[data-show="true"]{transform:none}
+.savebar .btn{width:100%}
+
+/* ---------- CONFIGURAÇÕES ---------- */
+.row-s{display:flex;align-items:center;gap:12px;width:100%;padding:14px 16px;min-height:52px;font-size:16px;transition:background var(--t)}
+.row-s+.row-s{border-top:1px solid var(--line)}
+button.row-s:hover{background:var(--surface2)}
+.row-s .n{flex:1;white-space:nowrap}
+.row-s .v{color:var(--muted);font-size:14px;max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row-s.add{color:var(--accent-text);font-weight:600}
+.seg{display:flex;background:var(--surface2);border-radius:10px;padding:3px;gap:2px}
+.seg button{height:32px;padding:0 12px;border-radius:8px;font-size:14px;color:var(--muted);transition:background var(--t),color var(--t)}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--text);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+
+/* ---------- Camadas: drawer, bottom sheet, palette, popovers ---------- */
+.layer{position:absolute;inset:0;z-index:20;pointer-events:none}
+.layer[data-open="true"]{pointer-events:auto}
+.scrim{position:absolute;inset:0;background:var(--scrim);opacity:0;transition:opacity var(--t)}
+.layer[data-open="true"] .scrim{opacity:1}
+.scrim.clear{background:transparent}
+/* 5. Drawer (280px) */
+.drawer{position:absolute;left:0;top:0;bottom:0;width:280px;max-width:86%;background:var(--bg);border-right:1px solid var(--line);
+  display:flex;flex-direction:column;transform:translateX(-100%);transition:transform 200ms var(--ease)}
+.layer[data-open="true"] .drawer{transform:none}
+.drawer .search{margin:12px;flex:none;flex-grow:0;height:42px}
+.drawer .dl{flex:1;overflow-y:auto}
+.drawer .item{padding:12px 16px}
+.drawer .item-title{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.drawer .empty{padding:48px 20px;font-size:16px}
+/* IA: bottom sheet */
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--surface);border-radius:var(--r) var(--r) 0 0;padding:8px 8px 16px;
+  transform:translateY(100%);transition:transform 200ms var(--ease);box-shadow:var(--shadow)}
+.layer[data-open="true"] .sheet{transform:none}
+.sheet .grab{width:36px;height:4px;border-radius:2px;background:var(--line);margin:4px auto 10px}
+.sheet .opt{width:100%;height:52px;padding:0 16px;border-radius:var(--r);display:flex;align-items:center;gap:14px;font-size:16px;transition:background var(--t)}
+.sheet .opt:hover{background:var(--surface2)}
+.sheet .opt .i{color:var(--accent-text)}
+/* 6. Command palette */
+.palette{position:absolute;left:12px;right:12px;top:40px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);
+  box-shadow:var(--shadow);display:flex;flex-direction:column;max-height:calc(100% - 80px);opacity:0;transform:translateY(-10px);
+  transition:opacity var(--t),transform var(--t) var(--ease)}
+.layer[data-open="true"] .palette{opacity:1;transform:none}
+.pfield{display:flex;align-items:center;gap:4px;padding:0 16px;height:56px;border-bottom:1px solid var(--line);flex:none}
+.pfield .slash{font-size:20px;color:var(--accent-text);font-weight:600}
+.pfield input{flex:1;font-size:18px}
+.plist{overflow-y:auto;padding:6px}
+.cmd{width:100%;padding:10px 12px;border-radius:10px;display:flex;flex-direction:column;gap:2px;transition:background var(--t)}
+.cmd:hover,.cmd.active{background:var(--accent-soft)}
+.cmd .nm{font-size:16px;font-weight:600}
+.cmd .nm i{font-style:normal;color:var(--muted);font-weight:400}
+.cmd .ds{font-size:13px;color:var(--muted)}
+.plist .none{padding:18px;text-align:center;color:var(--muted);font-size:15px}
+/* Popovers (selector de template e menu do editor) */
+.pop{position:absolute;top:78px;min-width:200px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:6px;
+  opacity:0;transform:translateY(-6px);transition:opacity var(--t),transform var(--t) var(--ease)}
+.layer[data-open="true"] .pop{opacity:1;transform:none}
+#popTmpl{left:50%;margin-left:-100px}
+#popEd{right:8px}
+.pop button{width:100%;height:44px;padding:0 12px;border-radius:10px;display:flex;align-items:center;gap:12px;font-size:15px;transition:background var(--t)}
+.pop button:hover{background:var(--surface2)}
+.pop button .i{width:18px;height:18px;color:var(--muted)}
+.pop button .ck{margin-left:auto;color:var(--accent-text)}
+
+/* ---------- Toast ---------- */
+.toast{position:absolute;left:50%;bottom:76px;z-index:30;transform:translate(-50%,10px);opacity:0;pointer-events:none;
+  background:var(--toast-bg);color:var(--toast-ink);padding:10px 16px;border-radius:999px;font-size:14px;font-weight:500;white-space:nowrap;
+  transition:opacity var(--t),transform var(--t) var(--ease)}
+.toast[data-show="true"]{opacity:1;transform:translate(-50%,0)}
+
+@media (prefers-reduced-motion:reduce){*{transition-duration:.01ms!important;animation-duration:.01ms!important}}
+</style>
+</head>
+<body>
+
+<!-- Ícones outline monocromáticos (sprite) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="12" cy="19" r="1.2"/></symbol>
+    <symbol id="i-chev-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+    <symbol id="i-chev-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></symbol>
+    <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M11 3l1.8 4.8L17.6 9.6l-4.8 1.8L11 16.2l-1.8-4.8L4.4 9.6l4.8-1.8z"/><path d="M19 15v4M17 17h4"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a1 1 0 011-1h9"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a1 1 0 001 1h8a1 1 0 001-1l1-12M9 7V4h6v3"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  </defs>
+</svg>
+
+<div class="page">
+
+  <!-- Painel de demo: FORA do ecrã da app, só em desktop. Simula os gestos com botões visíveis. -->
+  <aside class="panel" aria-label="Controlos de demonstração">
+    <div class="brand">vox-ezra<span>protótipo</span></div>
+    <p class="hint">No telemóvel usa swipe directamente no ecrã. Aqui, os botões simulam os mesmos gestos (ficam activos conforme o ecrã).</p>
+    <div class="lbl">GESTOS</div>
+    <div class="stack">
+      <button class="pb" data-gesture="up"><b>↑</b>Swipe ↑ · Hoje</button>
+      <button class="pb" data-gesture="left"><b>←</b>Swipe ← · Explorar</button>
+      <button class="pb" data-gesture="right"><b>→</b>Swipe → · Notas recentes</button>
+      <button class="pb" data-gesture="down"><b>↓</b>Swipe ↓ · Capturar</button>
+      <button class="pb" data-action="longpress"><b>•</b>Long-press no topo</button>
+    </div>
+    <div class="lbl">DEMO</div>
+    <label class="switch"><input type="checkbox" id="demoEmpty"> Mostrar estados vazios</label>
+    <div class="where">Ecrã actual: <b id="where">Capturar</b></div>
+  </aside>
+
+  <div class="phone" id="app">
+
+    <!-- Barra de estado Android (simulada). Aqui vive o toggle de tema, no canto superior. -->
+    <div class="statusbar">
+      <span id="clock">13:30</span>
+      <button id="themeBtn" data-action="toggle-theme" aria-label="Alternar tema claro/escuro"></button>
+    </div>
+
+    <div class="stage">
+
+      <!-- ===================================================
+           ECRÃ 1 · CAPTURAR (raiz, abre sempre aqui)
+           Estados: vazio · a escrever · a guardar (spinner) · guardado (toast)
+           =================================================== -->
+      <section class="screen" id="s-capture" data-state="on" aria-label="Capturar">
+        <header class="topbar" data-longpress>
+          <button class="ib" data-action="open-drawer" aria-label="Notas recentes"><svg class="i"><use href="#i-menu"/></svg></button>
+          <button class="tmpl" data-action="open-tmpl" aria-haspopup="listbox">
+            <span>Template: <b id="tmplLabel">Nota</b></span><svg class="i sm"><use href="#i-chev-down"/></svg>
+          </button>
+          <button class="ib" data-action="open-settings" aria-label="Configurações"><svg class="i"><use href="#i-more"/></svg></button>
+        </header>
+
+        <!-- Estado VAZIO: placeholder visível + chips visíveis + Guardar inactivo + IA escondido -->
+        <textarea id="cap" class="field" placeholder="Escreve aqui..." autofocus aria-label="Nota"></textarea>
+
+        <!-- Chips: aparecem só quando o campo está vazio -->
+        <div class="chips" id="chips" data-show="true">
+          <button class="chip" data-action="chip" data-cmd="estudo">/estudo</button>
+          <button class="chip" data-action="chip" data-cmd="tarefa">/tarefa</button>
+          <button class="chip" data-action="chip" data-cmd="ideia">/ideia</button>
+          <button class="chip" data-action="chip" data-cmd="decisao">/decisao</button>
+        </div>
+
+        <footer class="bottombar">
+          <!-- IA: só aparece com texto (estado A ESCREVER) -->
+          <button class="btn ghost" id="aiBtn" data-show="false" data-action="open-ai"><svg class="i sm"><use href="#i-sparkle"/></svg>IA</button>
+          <!-- Guardar: inactivo se vazio; spinner no estado A GUARDAR -->
+          <button class="btn primary" id="saveBtn" data-action="save" disabled>Guardar</button>
+        </footer>
+      </section>
+
+      <!-- ===================================================
+           ECRÃ 2 · HOJE (swipe ↑)
+           Estados: com cartões · cartão revelado · vazio ("Tudo em dia 🎉")
+           =================================================== -->
+      <section class="screen" id="s-today" data-state="off" aria-label="Hoje">
+        <header class="topbar" data-longpress>
+          <span class="title">Hoje · 11 Dez</span>
+          <button class="ib" data-action="open-settings" aria-label="Configurações"><svg class="i"><use href="#i-more"/></svg></button>
+        </header>
+        <div class="scroll" id="todayBody"></div>
+      </section>
+
+      <!-- ===================================================
+           ECRÃ 3 · EXPLORAR (swipe ←)
+           Estados: repouso · busca com resultados · busca sem resultados
+           =================================================== -->
+      <section class="screen" id="s-explore" data-state="off" aria-label="Explorar">
+        <header class="topbar" data-longpress>
+          <label class="search">
+            <svg class="i sm"><use href="#i-search"/></svg>
+            <input id="q" type="search" placeholder="Buscar no vault..." autocomplete="off" aria-label="Buscar no vault">
+            <button class="x" id="qClear" data-show="false" data-action="clear-search" aria-label="Limpar"><svg class="i sm"><use href="#i-x"/></svg></button>
+          </label>
+          <button class="ib" data-action="open-settings" aria-label="Configurações"><svg class="i"><use href="#i-more"/></svg></button>
+        </header>
+        <div class="scroll" id="exploreBody"></div>
+      </section>
+
+      <!-- ===================================================
+           ECRÃ 4 · EDITOR (tap numa nota)
+           Estados: sem alterações · com alterações (aparece "Guardar alterações")
+           =================================================== -->
+      <section class="screen" id="s-editor" data-state="off" aria-label="Editor">
+        <header class="topbar">
+          <button class="ib" data-action="back" aria-label="Voltar"><svg class="i"><use href="#i-back"/></svg></button>
+          <span class="title" id="edTitle"></span>
+          <button class="ib" data-action="open-edmenu" aria-label="Mais"><svg class="i"><use href="#i-more"/></svg></button>
+        </header>
+        <!-- Markdown como texto puro (sem preview) -->
+        <textarea id="ed" class="field" spellcheck="false" aria-label="Texto da nota"></textarea>
+        <div class="savebar" id="savebar" data-show="false">
+          <button class="btn primary" data-action="ed-save">Guardar alterações</button>
+        </div>
+      </section>
+
+      <!-- ===================================================
+           ECRÃ 7 · CONFIGURAÇÕES ([⋮] em qualquer ecrã)
+           =================================================== -->
+      <section class="screen" id="s-settings" data-state="off" aria-label="Configurações">
+        <header class="topbar">
+          <button class="ib" data-action="back" aria-label="Voltar"><svg class="i"><use href="#i-back"/></svg></button>
+          <span class="title">Configurações</span>
+        </header>
+        <div class="scroll">
+          <div class="sec"><div class="st">VAULT</div><div class="list">
+            <button class="row-s" data-action="soon"><span class="n">Caminho do vault</span><span class="v">/storage/emulated/0/Obsidian/Vault</span><svg class="i sm"><use href="#i-chev-right"/></svg></button>
+          </div></div>
+          <div class="sec"><div class="st">TEMPLATES</div><div class="list">
+            <button class="row-s" data-action="soon"><span class="n">Diário</span><svg class="i sm"><use href="#i-chev-right"/></svg></button>
+            <button class="row-s" data-action="soon"><span class="n">Tarefa</span><svg class="i sm"><use href="#i-chev-right"/></svg></button>
+            <button class="row-s" data-action="soon"><span class="n">Ideia</span><svg class="i sm"><use href="#i-chev-right"/></svg></button>
+            <button class="row-s" data-action="soon"><span class="n">Decisão</span><svg class="i sm"><use href="#i-chev-right"/></svg></button>
+            <button class="row-s" data-action="soon"><span class="n">Estudo</span><svg class="i sm"><use href="#i-chev-right"/></svg></button>
+            <button class="row-s add" data-action="soon"><svg class="i sm"><use href="#i-plus"/></svg><span class="n">Novo template</span></button>
+          </div></div>
+          <div class="sec"><div class="st">IA</div><div class="list">
+            <button class="row-s" data-action="soon"><span class="n">Chave da API</span><span class="v">••••••••3f9a</span><svg class="i sm"><use href="#i-chev-right"/></svg></button>
+            <button class="row-s" data-action="soon"><span class="n">Modelo</span><span class="v">Padrão</span><svg class="i sm"><use href="#i-chev-right"/></svg></button>
+          </div></div>
+          <div class="sec"><div class="st">APARÊNCIA</div><div class="list">
+            <div class="row-s"><span class="n">Tema</span>
+              <div class="seg" id="seg" role="group" aria-label="Tema">
+                <button data-action="set-theme" data-v="system" aria-pressed="true">Sistema</button>
+                <button data-action="set-theme" data-v="light" aria-pressed="false">Claro</button>
+                <button data-action="set-theme" data-v="dark" aria-pressed="false">Escuro</button>
+              </div>
+            </div>
+          </div></div>
+          <div class="sec"><div class="st">SOBRE</div><div class="list">
+            <div class="row-s"><span class="n">Versão</span><span class="v">0.1.0 (protótipo)</span></div>
+            <div class="row-s"><span class="n">Licença</span><span class="v">MIT</span></div>
+          </div></div>
+        </div>
+      </section>
+    </div><!-- /stage -->
+
+    <!-- ===================================================
+         ECRÃ 5 · NOTAS RECENTES (drawer lateral 280px, swipe → ou [≡])
+         Estados: lista · filtro sem resultados · vazio ("Nenhuma nota ainda")
+         =================================================== -->
+    <div class="layer" id="L-drawer" data-open="false" inert>
+      <div class="scrim" data-action="close-layers"></div>
+      <aside class="drawer" aria-label="Notas recentes">
+        <label class="search"><svg class="i sm"><use href="#i-search"/></svg><input id="dq" placeholder="Filtrar notas..." autocomplete="off" aria-label="Filtrar notas"></label>
+        <div class="dl" id="drawerList"></div>
+      </aside>
+    </div>
+
+    <!-- Bottom sheet da IA (tap em [✨ IA]) -->
+    <div class="layer" id="L-sheet" data-open="false" inert>
+      <div class="scrim" data-action="close-layers"></div>
+      <div class="sheet" role="dialog" aria-label="Acções de IA">
+        <div class="grab"></div>
+        <button class="opt" data-action="ai-opt" data-v="Resumir"><svg class="i"><use href="#i-sparkle"/></svg>Resumir</button>
+        <button class="opt" data-action="ai-opt" data-v="Extrair tarefas"><svg class="i"><use href="#i-sparkle"/></svg>Extrair tarefas</button>
+        <button class="opt" data-action="ai-opt" data-v="Sugerir tags"><svg class="i"><use href="#i-sparkle"/></svg>Sugerir tags</button>
+        <button class="opt" data-action="ai-opt" data-v="Transformar em flashcards"><svg class="i"><use href="#i-sparkle"/></svg>Transformar em flashcards</button>
+        <button class="opt" data-action="ai-opt" data-v="Corrigir ortografia"><svg class="i"><use href="#i-sparkle"/></svg>Corrigir ortografia</button>
+      </div>
+    </div>
+
+    <!-- ===================================================
+         ECRÃ 6 · COMMAND PALETTE (long-press no topo)
+         =================================================== -->
+    <div class="layer" id="L-palette" data-open="false" inert>
+      <div class="scrim" data-action="close-layers"></div>
+      <div class="palette" role="dialog" aria-label="Command palette">
+        <div class="pfield"><span class="slash">/</span>
+          <input id="pin" placeholder="comando" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" aria-label="Comando">
+        </div>
+        <div class="plist" id="plist"></div>
+      </div>
+    </div>
+
+    <!-- Popover: selector de template (Capturar) -->
+    <div class="layer" id="L-tmpl" data-open="false" inert>
+      <div class="scrim clear" data-action="close-layers"></div>
+      <div class="pop" id="popTmpl" role="listbox"></div>
+    </div>
+
+    <!-- Popover: menu [⋮] do Editor -->
+    <div class="layer" id="L-edmenu" data-open="false" inert>
+      <div class="scrim clear" data-action="close-layers"></div>
+      <div class="pop" id="popEd">
+        <button data-action="ed-obsidian"><svg class="i"><use href="#i-external"/></svg>Abrir no Obsidian</button>
+        <button data-action="ed-dup"><svg class="i"><use href="#i-copy"/></svg>Duplicar</button>
+        <button data-action="ed-del"><svg class="i"><use href="#i-trash"/></svg>Apagar</button>
+      </div>
+    </div>
+
+    <!-- Toast (estado GUARDADO e confirmações) -->
+    <div class="toast" id="toast" role="status" aria-live="polite" data-show="false"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+const $  = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const icon = (n, c = '') => `<svg class="i ${c}"><use href="#i-${n}"/></svg>`;
+
+/* =========================================================
+   DADOS MOCK
+   (relógio fixo: o protótipo "acorda" às 13:30 de 11 Dez)
+   ========================================================= */
+const T0 = Date.now(), BASE_MIN = 13 * 60 + 30;
+const nowMin = () => BASE_MIN + Math.floor((Date.now() - T0) / 60000);
+const hhmm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+const rel = m => { const d = nowMin() - m; return d < 1 ? 'agora' : d < 60 ? `há ${d} min` : `há ${Math.floor(d / 60)} h`; };
+
+// Templates: "Nota" é o modo por defeito (sem template). Os 5 templates vêm da especificação.
+const TEMPLATES = [
+  { id: 'nota',    name: 'Nota',    tag: null },
+  { id: 'diario',  name: 'Diário',  tag: 'diario' },
+  { id: 'tarefa',  name: 'Tarefa',  tag: 'tarefa' },
+  { id: 'ideia',   name: 'Ideia',   tag: 'ideia' },
+  { id: 'decisao', name: 'Decisão', tag: 'decisao' },
+  { id: 'estudo',  name: 'Estudo',  tag: 'estudo' },
+];
+
+let notes = [   // 5 notas de exemplo (created = minutos desde as 00:00)
+  { id: 'n1', title: 'Repetição espaçada', tags: ['estudo'], created: 12*60+58,
+    body: '# Repetição espaçada\n\nA curva do esquecimento cai depressa nas primeiras 24 h.\nRever em 1, 3, 7 e 21 dias.\n\n- [ ] criar flashcards\n- fonte: Ebbinghaus\n\n#estudo' },
+  { id: 'n2', title: 'App que transforma voz em nota', tags: ['ideia'], created: 11*60+42,
+    body: '# App que transforma voz em nota\n\nGravar 10 s, transcrever offline e guardar no vault.\n\n> Talvez usar o botão de volume como atalho.\n\n#ideia' },
+  { id: 'n3', title: 'Decisão: SQLite local para o índice', tags: ['decisao'], created: 10*60+15,
+    body: '# Decisão: SQLite local para o índice\n\n**Contexto:** a pesquisa tem de funcionar offline.\n**Decisão:** índice em SQLite, reconstruído a partir do vault.\n\n#decisao' },
+  { id: 'n4', title: 'Comprar pilhas e carregador', tags: ['tarefa'], created: 9*60+3,
+    body: '# Comprar pilhas e carregador\n\n- [ ] pilhas AA\n- [ ] carregador USB-C\n\n#tarefa' },
+  { id: 'n5', title: 'Diário · 11 Dez', tags: ['diario'], created: 8*60+20,
+    body: '# Diário · 11 Dez\n\nManhã calma. Rever flashcards antes do almoço.\nIdeia: atalho de voz para captura.\n\n#diario' },
+];
+let cards = [   // 3 cartões de estudo
+  { id: 'c1', q: 'Porque é que a repetição espaçada funciona melhor do que reler tudo de seguida?', a: 'Cada revisão feita mesmo antes de esquecer achata a curva do esquecimento, por isso os intervalos podem crescer.', open: false },
+  { id: 'c2', q: 'Em que consiste a técnica de Feynman?', a: 'Explicar o conceito em palavras simples, como a uma criança, e voltar ao material nas partes onde a explicação falha.', open: false },
+  { id: 'c3', q: 'Qual a diferença entre recordação activa e releitura?', a: 'Na recordação activa tentas recuperar da memória sem consultar. Na releitura só reconheces, e isso engana.', open: false },
+];
+let conns = [   // 3 conexões sugeridas
+  { a: 'n2', b: 'n5', why: 'O diário menciona o atalho de voz' },
+  { a: 'n1', b: 'n5', why: 'Ambas falam de rever flashcards' },
+  { a: 'n3', b: 'n2', why: 'Ambas exigem funcionar offline' },
+];
+// Contagens "do vault" (estáticas; o vault é maior do que as 5 notas mock)
+const VAULT_TAGS = [['estudo', 23], ['ideia', 12], ['tarefa', 8], ['decisao', 5], ['diario', 31]];
+const VAULT_TEMPLATES = [['📚', 'Estudo', 23, 'estudo'], ['💡', 'Ideias', 12, 'ideia'], ['✅', 'Tarefas', 8, 'tarefa'], ['⚖️', 'Decisões', 5, 'decisao'], ['📓', 'Diário', 31, 'diario']];
+const COMMANDS = [
+  { name: 'estudo',   arg: '<pergunta>', desc: 'criar nota estudo',  create: 'estudo' },
+  { name: 'tarefa',   arg: '<texto>',    desc: 'criar tarefa',       create: 'tarefa' },
+  { name: 'ideia',    arg: '<texto>',    desc: 'criar ideia',        create: 'ideia' },
+  { name: 'decisao',  arg: '<texto>',    desc: 'criar decisão',      create: 'decisao' },
+  { name: 'diario',   arg: '',           desc: 'journal de hoje' },
+  { name: 'buscar',   arg: '<termo>',    desc: 'buscar no vault' },
+  { name: 'rever',    arg: '',           desc: 'abrir Hoje' },
+  { name: 'explorar', arg: '',           desc: 'abrir Explorar' },
+  { name: 'config',   arg: '',           desc: 'abrir Configurações' },
+];
+
+/* =========================================================
+   ESTADO
+   ========================================================= */
+const nav = { base: 'capture', overlay: null };   // base: capture|today|explore · overlay: editor|settings|null
+let tmpl = 'nota';          // template seleccionado em Capturar
+let saving = false;
+let edId = null, edOriginal = '';
+let themePref = 'system';
+let stash = null;           // dados originais enquanto "estados vazios" está activo
+const noteById = id => notes.find(n => n.id === id);
+const sortNotes = () => notes.sort((a, b) => b.created - a.created);
+
+/* =========================================================
+   TEMA (claro / escuro / sistema)
+   ========================================================= */
+const mq = matchMedia('(prefers-color-scheme: dark)');
+const isDark = () => themePref === 'dark' || (themePref === 'system' && mq.matches);
+function applyTheme() {
+  document.documentElement.dataset.theme = isDark() ? 'dark' : 'light';
+  $('#themeBtn').innerHTML = icon(isDark() ? 'sun' : 'moon');
+  $$('#seg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === themePref)));
+}
+mq.addEventListener?.('change', applyTheme);
+
+/* =========================================================
+   TOAST
+   ========================================================= */
+let toastTimer;
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.dataset.show = 'true';
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.dataset.show = 'false', 1800);
+}
+
+/* =========================================================
+   CAMADAS (drawer, sheet, palette, popovers)
+   ========================================================= */
+const L = { drawer: $('#L-drawer'), sheet: $('#L-sheet'), palette: $('#L-palette'), tmpl: $('#L-tmpl'), edmenu: $('#L-edmenu') };
+const isOpen = k => L[k].dataset.open === 'true';
+const anyLayer = () => Object.keys(L).some(isOpen);
+function openLayer(k) {
+  closeLayers(true);
+  L[k].inert = false; L[k].dataset.open = 'true';
+  document.activeElement?.blur?.();
+  if (k === 'palette') { $('#pin').value = ''; renderPalette(); setTimeout(() => $('#pin').focus(), 60); }
+  if (k === 'drawer')  { $('#dq').value = ''; renderDrawer(); }
+  if (k === 'tmpl')    renderTmplPop();
+  renderPanel();
+}
+function closeLayers(silent) {
+  Object.values(L).forEach(l => { l.dataset.open = 'false'; l.inert = true; });
+  if (!silent) { syncFocus(); renderPanel(); }
+}
+function syncFocus() {   // Capturar tem autofocus sempre que está "à vista"
+  if (nav.base === 'capture' && !nav.overlay && !anyLayer()) $('#cap').focus({ preventScroll: true });
+}
+
+/* =========================================================
+   NAVEGAÇÃO ENTRE ECRÃS
+   ========================================================= */
+const LABELS = { capture: 'Capturar', today: 'Hoje', explore: 'Explorar', editor: 'Editor', settings: 'Configurações' };
+function apply() {
+  const on = id => id === nav.base || id === nav.overlay || id === 'capture';
+  ['capture', 'today', 'explore', 'editor', 'settings'].forEach(id => {
+    const el = $('#s-' + id);
+    el.dataset.state = on(id) ? 'on' : 'off';
+    el.inert = !(id === (nav.overlay || nav.base));       // só o ecrã de topo recebe foco/toques
+  });
+  if (nav.overlay || nav.base !== 'capture') document.activeElement?.blur?.();
+  $('#where').textContent = LABELS[nav.overlay || nav.base];
+  renderPanel();
+  setTimeout(syncFocus, 210);
+}
+function setBase(b) { closeLayers(true); nav.overlay = null; nav.base = b; if (b === 'today') renderToday(); if (b === 'explore') renderExplore(); apply(); }
+function openOverlay(o) { closeLayers(true); nav.overlay = o; apply(); }
+function back() { closeLayers(true); nav.overlay = null; renderAll(); apply(); }
+
+/* ---------- Gestos (compartilhados por swipe, botões do painel e teclado) ---------- */
+function gestureTarget(dir) {
+  if (anyLayer()) return (dir === 'left' && isOpen('drawer')) ? () => closeLayers() : null;   // swipe ← fecha o drawer
+  if (nav.overlay) return null;
+  if (nav.base === 'capture') {
+    if (dir === 'up')    return () => setBase('today');       // swipe ↑ → Hoje
+    if (dir === 'left')  return () => setBase('explore');     // swipe ← → Explorar
+    if (dir === 'right') return () => openLayer('drawer');    // swipe → → Notas recentes
+    return null;
+  }
+  if (dir === 'down') return () => setBase('capture');        // swipe ↓ (de Hoje/Explorar) → Capturar
+  return null;
+}
+const gesture = dir => gestureTarget(dir)?.();
+
+function renderPanel() {
+  $$('[data-gesture]').forEach(b => b.disabled = !gestureTarget(b.dataset.gesture));
+  const lp = $('[data-action="longpress"]'); if (lp) lp.disabled = !!nav.overlay || anyLayer();
+}
+
+/* ---------- Swipe com touch events ---------- */
+let g = null;
+const app = $('#app');
+app.addEventListener('touchstart', e => {
+  if (e.touches.length !== 1) { g = null; return; }
+  const t = e.touches[0], el = e.target, sc = el.closest('.scroll, .dl, .plist'), ta = el.closest('textarea');
+  g = { x: t.clientX, y: t.clientY, atTop: !sc || sc.scrollTop <= 0, blocked: !!el.closest('input') || (!!ta && ta.value.length > 0) };
+}, { passive: true });
+app.addEventListener('touchend', e => {
+  if (!g) return;
+  const t = e.changedTouches[0], dx = t.clientX - g.x, dy = t.clientY - g.y, ax = Math.abs(dx), ay = Math.abs(dy), s = g; g = null;
+  if (Math.max(ax, ay) < 70 || s.blocked) return;   // não rouba gestos a quem está a escrever
+  const dir = ax > ay * 1.3 ? (dx > 0 ? 'right' : 'left') : ay > ax * 1.3 ? (dy > 0 ? 'down' : 'up') : null;
+  if (!dir || (dir === 'down' && !s.atTop)) return;
+  gesture(dir);
+}, { passive: true });
+
+/* ---------- Long-press no topo → Command Palette ---------- */
+let lp = null, lpFired = false;
+document.addEventListener('pointerdown', e => {
+  const bar = e.target.closest('[data-longpress]');
+  if (!bar || e.target.closest('input') || nav.overlay || anyLayer()) return;
+  lpFired = false;
+  lp = { x: e.clientX, y: e.clientY, timer: setTimeout(() => { lpFired = true; openLayer('palette'); }, 550) };
+});
+const lpCancel = () => { if (lp) { clearTimeout(lp.timer); lp = null; } if (lpFired) setTimeout(() => lpFired = false, 350); };
+['pointerup', 'pointercancel'].forEach(ev => document.addEventListener(ev, lpCancel));
+document.addEventListener('pointermove', e => { if (lp && Math.hypot(e.clientX - lp.x, e.clientY - lp.y) > 10) lpCancel(); });
+document.addEventListener('click', e => { if (lpFired) { e.stopPropagation(); e.preventDefault(); lpFired = false; } }, true);
+document.addEventListener('contextmenu', e => { if (e.target.closest('[data-longpress]')) e.preventDefault(); });
+
+/* =========================================================
+   RENDER
+   ========================================================= */
+const itemHTML = (n, { sub = '', meta = '' } = {}) =>
+  `<button class="item" data-action="open-note" data-id="${n.id}"><span class="item-main"><span class="item-title">${esc(n.title)}</span>${sub ? `<span class="item-sub">${sub}</span>` : ''}</span>${meta ? `<span class="item-meta">${meta}</span>` : ''}</button>`;
+const tagsStr = n => n.tags.map(t => '#' + t).join(' ');
+
+/* ---------- HOJE ---------- */
+function renderToday() {
+  const el = $('#todayBody');
+  if (!cards.length && !notes.length && !conns.length) {            // ESTADO VAZIO total
+    el.innerHTML = `<div class="empty big"><span>Tudo em dia 🎉</span></div>`; return;
+  }
+  let h = '<div class="sec" id="secReview">' + reviewHTML() + '</div>';
+  if (notes.length) h += `<div class="sec"><div class="st">✍️ CAPTURADO HOJE (${notes.length})</div><div class="list">${
+    notes.map(n => itemHTML(n, { meta: hhmm(n.created) })).join('')}</div></div>`;
+  const cs = conns.filter(c => noteById(c.a) && noteById(c.b));
+  if (cs.length) h += `<div class="sec"><div class="st">🔗 CONEXÕES SUGERIDAS</div><div class="list">${
+    cs.map(c => `<button class="conn" data-action="open-note" data-id="${c.a}"><span class="a">${esc(noteById(c.a).title)}</span><span class="b">${icon('link')}${esc(noteById(c.b).title)}</span><span class="why">${esc(c.why)}</span></button>`).join('')}</div></div>`;
+  el.innerHTML = h;
+}
+function reviewHTML() {
+  if (!cards.length) return `<div class="empty small">Tudo em dia 🎉</div>`;
+  return `<div class="st">📚 PARA REVER (${cards.length})</div><div class="stack-cards">${cards.map(c => `
+    <article class="card${c.open ? ' open' : ''}" data-id="${c.id}">
+      <p class="q">${esc(c.q)}</p>
+      <div class="ans"><div><p>${esc(c.a)}</p></div></div>
+      <div class="actions">
+        <button class="btn soft" data-action="answer">${icon('mic', 'sm')}Responder</button>
+        <button class="btn soft only-closed" data-action="reveal">Ver resposta</button>
+        <button class="btn primary only-open" data-action="remembered">Lembraste?</button>
+      </div>
+    </article>`).join('')}</div>`;
+}
+
+/* ---------- EXPLORAR ---------- */
+function matchNotes(raw) {
+  const q = raw.trim(); if (!q) return [];
+  if (q.startsWith('#')) { const t = norm(q.slice(1)); return notes.filter(n => n.tags.some(x => norm(x).includes(t))); }
+  const k = norm(q);
+  return notes.filter(n => norm(n.title).includes(k) || norm(n.body).includes(k) || n.tags.some(t => norm(t).includes(k)));
+}
+function renderExplore() {
+  const q = $('#q').value, el = $('#exploreBody');
+  $('#qClear').dataset.show = String(!!q);
+  if (q.trim()) {                                                   // ESTADO BUSCA
+    const r = matchNotes(q);
+    el.innerHTML = r.length
+      ? `<div class="sec"><div class="st">RESULTADOS (${r.length})</div><div class="list">${r.map(n => itemHTML(n, { sub: esc(tagsStr(n)), meta: rel(n.created) })).join('')}</div></div>`
+      : `<div class="empty"><span>Sem resultados para “${esc(q.trim())}”</span><span style="font-size:14px">Tenta outra palavra ou uma #tag.</span></div>`;   // sem resultados
+    return;
+  }
+  el.innerHTML = `   <!-- estado REPOUSO -->
+    <div class="sec"><div class="st">TAGS</div><div class="tags">${VAULT_TAGS.map(([t, c]) => `<button class="tag" data-action="tag-search" data-q="#${t}">#${t}<span class="cnt">${c}</span></button>`).join('')}</div></div>
+    <div class="sec"><div class="st">NOTAS RECENTES</div>${notes.length
+      ? `<div class="list">${notes.slice(0, 5).map(n => itemHTML(n, { meta: rel(n.created) })).join('')}</div>`
+      : `<p class="muted-note">Nenhuma nota ainda.</p>`}</div>
+    <div class="sec"><div class="st">POR TEMPLATE</div><div class="list">${VAULT_TEMPLATES.map(([e, n, c, t]) => `<button class="row-t" data-action="tag-search" data-q="#${t}"><span class="e">${e}</span><span class="n">${n}</span><span class="c">${c}</span></button>`).join('')}</div></div>`;
+}
+
+/* ---------- DRAWER ---------- */
+function renderDrawer() {
+  const q = norm($('#dq').value.trim()), el = $('#drawerList');
+  if (!notes.length) { el.innerHTML = `<div class="empty"><span>Nenhuma nota ainda.</span><button class="btn ghost" data-action="goto-capture">Capturar →</button></div>`; return; }   // ESTADO VAZIO
+  const list = notes.slice(0, 30).filter(n => !q || norm(n.title).includes(q) || n.tags.some(t => norm(t).includes(q.replace(/^#/, ''))));
+  el.innerHTML = list.length ? list.map(n => itemHTML(n, { sub: esc([rel(n.created), tagsStr(n)].filter(Boolean).join(' · ')) })).join('')
+    : `<div class="empty"><span>Sem resultados</span></div>`;
+}
+
+/* ---------- Template pop & palette ---------- */
+function renderTmplPop() {
+  $('#popTmpl').innerHTML = TEMPLATES.map(t => `<button role="option" data-action="set-tmpl" data-id="${t.id}">${esc(t.name)}${t.id === tmpl ? `<span class="ck">${icon('check', 'sm')}</span>` : ''}</button>`).join('');
+}
+function paletteList() {
+  const tok = norm($('#pin').value.replace(/^\//, '').trim().split(/\s+/)[0] || '');
+  return COMMANDS.filter(c => c.name.startsWith(tok));
+}
+function renderPalette() {
+  const list = paletteList();
+  $('#plist').innerHTML = list.length
+    ? list.map((c, i) => `<button class="cmd${i === 0 ? ' active' : ''}" data-action="run-cmd" data-name="${c.name}"><span class="nm">/${c.name}${c.arg ? ` <i>${esc(c.arg)}</i>` : ''}</span><span class="ds">${c.desc}</span></button>`).join('')
+    : `<div class="none">Nenhum comando</div>`;
+}
+function runCommand(name, args) {
+  const c = COMMANDS.find(x => x.name === name); if (!c) return;
+  if (c.arg && !args) { $('#pin').value = c.name + ' '; renderPalette(); $('#pin').focus(); return; }   // autocomplete
+  closeLayers(true);
+  if (c.create) { addNote({ text: args, tmpl: c.create }); toast('Nota guardada'); renderAll(); apply(); return; }
+  if (c.name === 'diario') { const d = notes.find(n => n.tags.includes('diario')) || addNote({ text: '# Diário · 11 Dez\n\n', tmpl: 'diario' }); openNote(d.id); return; }
+  if (c.name === 'buscar') { $('#q').value = args; setBase('explore'); return; }
+  if (c.name === 'rever') return setBase('today');
+  if (c.name === 'explorar') return setBase('explore');
+  if (c.name === 'config') return openOverlay('settings');
+}
+
+const renderAll = () => { renderToday(); renderExplore(); if (isOpen('drawer')) renderDrawer(); };
+
+/* =========================================================
+   NOTAS: criar, abrir, editar
+   ========================================================= */
+function addNote({ text, tmpl: tid }) {
+  const t = TEMPLATES.find(x => x.id === tid) || TEMPLATES[0];
+  const first = (text.split('\n').find(l => l.trim()) || '').replace(/^#+\s*/, '').trim();
+  const n = { id: 'n' + Date.now() + Math.floor(Math.random() * 99), title: (first || 'Nota sem título').slice(0, 56), tags: t.tag ? [t.tag] : [], created: nowMin(), body: text };
+  notes.push(n); sortNotes(); return n;
+}
+function openNote(id) {
+  const n = noteById(id); if (!n) return;
+  edId = id; edOriginal = n.body;
+  $('#edTitle').textContent = n.title; $('#ed').value = n.body; $('#savebar').dataset.show = 'false';
+  openOverlay('editor');
+}
+
+/* =========================================================
+   CAPTURAR: estados vazio → a escrever → a guardar → guardado
+   ========================================================= */
+const cap = $('#cap');
+function syncCapture() {
+  const has = cap.value.trim().length > 0;
+  $('#saveBtn').disabled = !has || saving;           // a escrever: activa Guardar
+  $('#aiBtn').dataset.show = String(has);            // a escrever: mostra IA
+  $('#chips').dataset.show = String(!cap.value.length);   // chips só com campo vazio
+}
+cap.addEventListener('input', syncCapture);
+function save() {
+  if (saving || !cap.value.trim()) return;
+  saving = true;                                     // estado A GUARDAR (spinner)
+  const b = $('#saveBtn'); b.disabled = true; b.innerHTML = '<span class="spin"></span>';
+  setTimeout(() => {
+    let text = cap.value, tid = tmpl;
+    const m = text.match(/^\/(estudo|tarefa|ideia|decisao)\b[ \t]*/i);   // "/estudo ..." define o template
+    if (m) { tid = m[1].toLowerCase(); text = text.slice(m[0].length); }
+    addNote({ text: text.trim() || cap.value.trim(), tmpl: tid });
+    cap.value = ''; saving = false; b.innerHTML = 'Guardar'; syncCapture();
+    renderAll(); toast('Nota guardada');             // estado GUARDADO (toast) · campo limpo
+    cap.focus({ preventScroll: true });
+  }, 650);
+}
+
+/* =========================================================
+   ACÇÕES (delegação de eventos)
+   ========================================================= */
+const actions = {
+  'open-drawer':  () => openLayer('drawer'),
+  'close-layers': () => closeLayers(),
+  'open-settings': () => openOverlay('settings'),           // [⋮] em Capturar / Hoje / Explorar
+  'back': back,
+  'open-tmpl': () => openLayer('tmpl'),
+  'set-tmpl': el => { tmpl = el.dataset.id; $('#tmplLabel').textContent = TEMPLATES.find(t => t.id === tmpl).name; closeLayers(); },
+  'chip': el => { cap.value = '/' + el.dataset.cmd + ' '; syncCapture(); cap.focus(); },
+  'save': save,
+  'open-ai': () => openLayer('sheet'),
+  'ai-opt': el => { closeLayers(); toast(el.dataset.v + ' (simulado)'); },
+  'open-note': el => { closeLayers(true); openNote(el.dataset.id); },
+  'goto-capture': () => setBase('capture'),
+  'answer': () => toast('Gravação de voz (simulada)'),
+  'reveal': el => { const card = el.closest('.card'); card.classList.add('open'); cards.find(c => c.id === card.dataset.id).open = true; },
+  'remembered': el => {                                     // remove o cartão com animação
+    const card = el.closest('.card'), id = card.dataset.id;
+    card.style.height = card.offsetHeight + 'px'; void card.offsetHeight; card.classList.add('leaving');
+    const n = cards.length - 1; const st = $('#secReview .st'); if (st && n) st.textContent = `📚 PARA REVER (${n})`;
+    setTimeout(() => { cards = cards.filter(c => c.id !== id); renderToday(); }, 220);
+  },
+  'tag-search': el => { $('#q').value = el.dataset.q; renderExplore(); },
+  'clear-search': () => { $('#q').value = ''; renderExplore(); $('#q').focus(); },
+  'open-edmenu': () => openLayer('edmenu'),
+  'ed-obsidian': () => { closeLayers(); toast('A abrir no Obsidian (simulado)'); },
+  'ed-dup': () => { const n = noteById(edId); if (!n) return; closeLayers(); addNote({ text: n.body.replace(/^(#+\s*)?(.*)/, (m, h, t) => (h || '') + t + ' (cópia)'), tmpl: 'nota' }).tags = [...n.tags]; renderAll(); toast('Nota duplicada'); },
+  'ed-del': () => { notes = notes.filter(n => n.id !== edId); closeLayers(true); toast('Nota apagada'); back(); },
+  'ed-save': () => { const n = noteById(edId); if (!n) return; n.body = $('#ed').value; edOriginal = n.body; $('#savebar').dataset.show = 'false'; toast('Alterações guardadas'); renderAll(); },
+  'toggle-theme': () => { themePref = isDark() ? 'light' : 'dark'; applyTheme(); },
+  'set-theme': el => { themePref = el.dataset.v; applyTheme(); },
+  'soon': () => toast('Não incluído no protótipo'),
+  'run-cmd': el => runCommand(el.dataset.name, ''),
+  'longpress': () => openLayer('palette'),
+};
+document.addEventListener('click', e => {
+  const gb = e.target.closest('[data-gesture]'); if (gb) { gesture(gb.dataset.gesture); return; }
+  const a = e.target.closest('[data-action]'); if (a) actions[a.dataset.action]?.(a, e);
+});
+
+/* ---------- Editor: "Guardar alterações" só com mudanças ---------- */
+$('#ed').addEventListener('input', () => { $('#savebar').dataset.show = String($('#ed').value !== edOriginal); });
+
+/* ---------- Busca, filtro do drawer, palette ---------- */
+$('#q').addEventListener('input', renderExplore);
+$('#dq').addEventListener('input', renderDrawer);
+$('#pin').addEventListener('input', renderPalette);
+$('#pin').addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return;
+  const raw = $('#pin').value.replace(/^\//, '').trim(), [tok = '', ...rest] = raw.split(/\s+/);
+  const exact = COMMANDS.find(c => c.name === norm(tok)) || paletteList()[0];
+  if (exact) runCommand(exact.name, rest.join(' ').trim());
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { if (anyLayer()) closeLayers(); else if (nav.overlay) back(); }
+});
+
+/* ---------- Painel de demo: estados vazios ---------- */
+$('#demoEmpty').addEventListener('change', e => {
+  if (e.target.checked) { stash = { notes, cards, conns }; notes = []; cards = []; conns = []; }
+  else if (stash) { notes = sortNotes.call(notes.concat(stash.notes)); cards = stash.cards; conns = stash.conns; stash = null; }
+  renderAll();
+});
+
+/* ---------- Relógio da barra de estado ---------- */
+setInterval(() => $('#clock').textContent = hhmm(nowMin()), 15000);
+
+/* =========================================================
+   ARRANQUE: abre sempre em Capturar
+   ========================================================= */
+sortNotes(); applyTheme(); renderAll(); apply(); syncCapture();
+$('#clock').textContent = hhmm(nowMin());
+})();
+</script>
+</body>
+</html>

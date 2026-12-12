@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Janela antes de o Compose desenhar: mesma cor de fundo do tema (evita um clarão escuro). Tokens: docs/guides/design-system.md -->
+    <style name="Theme.VoxEzra" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#FBFBFA</item>
+    </style>
+</resources>

@@ -17,3 +17,5 @@
 | [guides/troubleshooting.md](guides/troubleshooting.md) | Erros conhecidos, causa e solução. |
 | [guides/rustdoc-strategy.md](guides/rustdoc-strategy.md) | Como documentar o código Rust com `///` e doc-tests. |
 | [guides/android-device-test.md](guides/android-device-test.md) | Como instalar o APK de debug e o que conferir no celular. |
+| [guides/design-system.md](guides/design-system.md) | Cores, tipografia, raios e medidas extraídos do protótipo visual. |
+| [prototypes/prototipo-base.html](prototypes/prototipo-base.html) | Protótipo visual clicável (abra no navegador). Referência de design, não é código do app. |
