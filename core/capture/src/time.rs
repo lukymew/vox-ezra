@@ -20,6 +20,11 @@ pub(crate) fn date_utc(unix_seconds: i64) -> String {
     iso_utc(unix_seconds)[..10].to_string()
 }
 
+/// Só a hora e o minuto (`HH:MM`) de [`iso_utc`].
+pub(crate) fn time_utc(unix_seconds: i64) -> String {
+    iso_utc(unix_seconds)[11..16].to_string()
+}
+
 /// Dias desde 1970-01-01 para (ano, mês, dia) no calendário gregoriano (algoritmo de Howard Hinnant).
 fn civil_from_days(days: i64) -> (i64, i64, i64) {
     let z = days + 719_468;
@@ -53,6 +58,12 @@ mod tests {
     #[test]
     fn antes_de_1970() {
         assert_eq!(iso_utc(-1), "1969-12-31T23:59:59Z");
+    }
+
+    #[test]
+    fn so_a_hora() {
+        assert_eq!(time_utc(1_797_032_520), "23:42");
+        assert_eq!(time_utc(0), "00:00");
     }
 
     #[test]

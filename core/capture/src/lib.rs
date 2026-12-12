@@ -7,25 +7,21 @@
 //! Todas as funções são **puras e sem estado**: o resultado depende só dos argumentos (até a hora
 //! entra como argumento). Isso facilita testar e permite criar uma CLI para o Termux no futuro.
 //!
-//! **Estado:** `render_note` e `parse_markdown` estão implementadas. As outras duas funções ainda são stubs.
+//! **Estado:** `render_note`, `parse_markdown` e `render_template` estão implementadas. `parse_command` ainda é stub.
 
 mod body;
 mod frontmatter;
 mod markdown;
 mod render;
+mod template;
 mod time;
 mod types;
 mod yaml;
 
 pub use markdown::parse_markdown;
 pub use render::render_note;
+pub use template::render_template;
 pub use types::{Draft, MarkdownMeta, ParsedCommand, RenderedNote};
-
-/// Preenche o template `template_id` com `vars`, um objeto JSON com os valores das variáveis.
-pub fn render_template(template_id: &str, vars: &str) -> String {
-    let _ = (template_id, vars);
-    String::new()
-}
 
 /// Interpreta um texto digitado ou ditado como comando (por exemplo, "nova nota ideia").
 pub fn parse_command(text: &str) -> ParsedCommand {
@@ -38,8 +34,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn stubs_restantes_devolvem_valores_vazios() {
-        assert_eq!(render_template("diario", "{}"), "");
+    fn stub_restante_devolve_valor_vazio() {
         assert_eq!(parse_command("nova nota"), ParsedCommand::default());
     }
 

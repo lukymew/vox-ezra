@@ -86,7 +86,7 @@ fn content(title: &str, draft: &Draft, now: i64) -> String {
 }
 
 /// O título como aparece na nota: sem quebras de linha e, se vazio, o título padrão.
-fn display_title(title: &str, now: i64) -> String {
+pub(crate) fn display_title(title: &str, now: i64) -> String {
     let single_line: String = title
         .chars()
         .map(|c| if c.is_control() { ' ' } else { c })
